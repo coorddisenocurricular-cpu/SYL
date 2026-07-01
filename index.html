@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silogismos · Plataforma de Lógica Categórica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#1a73e8;   --blue-d:#1765cc;  --blue-l:#e8f0fe;
+    --red:#ea4335;    --yellow:#f9ab00;  --green:#34a853;
+    --surface:#ffffff; --bg:#f8f9fa;
+    --on-surface:#202124; --on-muted:#5f6368;
+    --outline:#dadce0; --outline-soft:#e8eaed;
+    --hover:rgba(60,64,67,.08);
+    --shadow-1:0 1px 2px rgba(60,64,67,.15),0 1px 3px 1px rgba(60,64,67,.08);
+    --shadow-2:0 1px 3px rgba(60,64,67,.20),0 4px 8px 3px rgba(60,64,67,.10);
+    /* términos del silogismo */
+    --t-s:#188038; --t-s-bg:#e6f4ea;
+    --t-m:#b06000; --t-m-bg:#feefc3;
+    --t-p:#1765cc; --t-p-bg:#e8f0fe;
+    --rail:264px; --appbar:64px;
+    --display:"Poppins","Google Sans","Roboto",sans-serif;
+    --body:"Roboto",system-ui,sans-serif;
+    --mono:"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--body);color:var(--on-surface);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.55}
+  ::selection{background:var(--blue-l)}
+
+  /* App bar */
+  .appbar{position:fixed;top:0;left:0;right:0;height:var(--appbar);z-index:40;background:var(--surface);
+    display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--outline-soft)}
+  .icon-btn{width:44px;height:44px;border:none;background:transparent;border-radius:50%;display:grid;place-items:center;
+    cursor:pointer;color:var(--on-muted);position:relative;overflow:hidden;flex:0 0 auto}
+  .icon-btn:hover{background:var(--hover)}
+  .icon-btn svg{width:24px;height:24px}
+  .menu-btn{display:none}
+  .brand{display:flex;align-items:center;gap:10px;padding-left:4px;user-select:none}
+  .logo-dots{display:flex;gap:3px}
+  .logo-dots span{width:10px;height:10px;border-radius:50%}
+  .logo-dots span:nth-child(1){background:var(--blue)}.logo-dots span:nth-child(2){background:var(--red)}
+  .logo-dots span:nth-child(3){background:var(--yellow)}.logo-dots span:nth-child(4){background:var(--green)}
+  .brand h1{font-family:var(--display);font-weight:500;font-size:1.32rem;letter-spacing:-.01em}
+  .brand small{color:var(--on-muted);font-weight:400;font-size:.72rem;display:block;margin-top:-3px}
+  .appbar-spacer{flex:1}
+  .search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid transparent;border-radius:999px;
+    padding:0 16px;height:44px;max-width:420px;flex:1;transition:.15s}
+  .search:focus-within{background:var(--surface);border-color:var(--outline);box-shadow:var(--shadow-1)}
+  .search svg{width:20px;height:20px;color:var(--on-muted);flex:0 0 auto}
+  .search input{border:none;background:none;outline:none;font-size:.95rem;flex:1;color:var(--on-surface)}
+
+  /* Rail */
+  .rail{position:fixed;top:var(--appbar);bottom:0;left:0;width:var(--rail);z-index:30;background:var(--surface);
+    border-right:1px solid var(--outline-soft);padding:14px 12px;overflow-y:auto}
+  .rail .grouplabel{font-size:.7rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--on-muted);padding:14px 16px 6px}
+  .navitem{display:flex;align-items:center;gap:16px;width:100%;border:none;cursor:pointer;background:transparent;
+    color:var(--on-surface);font-family:var(--body);font-size:.9rem;font-weight:500;padding:0 16px;height:48px;
+    border-radius:999px;text-align:left;position:relative;overflow:hidden;transition:background .12s}
+  .navitem svg{width:22px;height:22px;color:var(--on-muted);flex:0 0 auto;transition:color .12s}
+  .navitem:hover{background:var(--hover)}
+  .navitem.active{background:var(--blue-l);color:var(--blue-d)}
+  .navitem.active svg{color:var(--blue-d)}
+  .navitem .count{margin-left:auto;font-family:var(--mono);font-size:.78rem;color:var(--on-muted)}
+  .rail-foot{margin:18px 8px 6px;padding:14px 16px;border-radius:16px;background:var(--bg);font-size:.78rem;color:var(--on-muted)}
+  .rail-foot b{color:var(--on-surface);font-weight:500}
+  .scrim{position:fixed;inset:0;background:rgba(32,33,36,.5);z-index:25;opacity:0;pointer-events:none;transition:.2s}
+  .scrim.show{opacity:1;pointer-events:auto}
+
+  /* Layout */
+  main{margin-left:var(--rail);margin-top:var(--appbar);padding:32px clamp(16px,4vw,56px) 96px;max-width:1120px}
+  .view{display:none;animation:fade .28s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .eyebrow{font-size:.74rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
+  h2.title{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,3.4vw,2.5rem);letter-spacing:-.02em;line-height:1.12}
+  .lead{color:var(--on-muted);font-size:1.05rem;max-width:64ch;margin-top:14px}
+  h3.sec{font-family:var(--display);font-weight:600;font-size:1.32rem;margin:40px 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--on-muted);margin-bottom:18px}
+  p.para{margin:12px 0;max-width:72ch}
+  .para b{font-weight:500}
+  code,.k{font-family:var(--mono);background:var(--blue-l);color:var(--blue-d);padding:2px 7px;border-radius:6px;font-size:.9em}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--outline-soft);border-radius:16px;padding:24px;box-shadow:var(--shadow-1)}
+  .grid{display:grid;gap:16px}
+  .grid.c2{grid-template-columns:repeat(2,1fr)}
+  .grid.c3{grid-template-columns:repeat(3,1fr)}
+  .grid.c4{grid-template-columns:repeat(4,1fr)}
+  .concept .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:14px}
+  .concept .ico svg{width:24px;height:24px;color:#fff}
+  .concept h4{font-family:var(--display);font-weight:600;font-size:1.05rem;margin-bottom:6px}
+  .concept p{color:var(--on-muted);font-size:.92rem}
+  .tint-blue{background:var(--blue)}.tint-red{background:var(--red)}.tint-yellow{background:var(--yellow)}.tint-green{background:var(--green)}
+
+  .example{background:var(--bg);border-radius:12px;padding:16px 18px;margin:14px 0;border-left:4px solid var(--blue)}
+  .example .lbl{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--on-muted);margin-bottom:6px}
+  .example .math{font-family:var(--mono);font-size:1rem;color:var(--on-surface);line-height:1.9}
+  .tip{border-left-color:var(--green)}.tip .lbl{color:var(--green)}
+  .warn{border-left-color:var(--yellow)}.warn .lbl{color:#b06000}
+
+  /* Términos coloreados */
+  .term{font-weight:600;padding:1px 6px;border-radius:6px;font-family:var(--mono)}
+  .term-s{color:var(--t-s);background:var(--t-s-bg)}
+  .term-m{color:var(--t-m);background:var(--t-m-bg)}
+  .term-p{color:var(--t-p);background:var(--t-p-bg)}
+
+  /* Hero */
+  .hero{position:relative;background:linear-gradient(135deg,#e8f0fe 0%,#f8f9fa 60%);border-radius:28px;
+    padding:clamp(28px,5vw,56px);overflow:hidden;border:1px solid var(--outline-soft)}
+  .hero .deco{position:absolute;right:-20px;top:50%;transform:translateY(-50%);width:320px;opacity:.9;pointer-events:none}
+  .hero-inner{position:relative;max-width:60%}
+  .hero h2{font-family:var(--display);font-weight:700;font-size:clamp(2rem,4.6vw,3.2rem);letter-spacing:-.03em;line-height:1.05}
+  .hero h2 em{font-style:normal;color:var(--blue)}
+  .hero p{color:var(--on-muted);font-size:1.1rem;margin:18px 0 28px;max-width:48ch}
+  .btnrow{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer;font-family:var(--body);font-weight:500;
+    font-size:.95rem;padding:0 24px;height:46px;border-radius:999px;position:relative;overflow:hidden;transition:.15s}
+  .btn svg{width:20px;height:20px}
+  .btn.filled{background:var(--blue);color:#fff;box-shadow:var(--shadow-1)}
+  .btn.filled:hover{background:var(--blue-d);box-shadow:var(--shadow-2)}
+  .btn.tonal{background:var(--blue-l);color:var(--blue-d)}
+  .btn.tonal:hover{background:#d2e3fc}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+  .stat{background:var(--surface);border:1px solid var(--outline-soft);border-radius:16px;padding:18px 22px;flex:1;min-width:150px}
+  .stat .n{font-family:var(--display);font-weight:600;font-size:1.8rem;color:var(--blue)}
+  .stat .l{color:var(--on-muted);font-size:.86rem}
+
+  .rip{position:absolute;border-radius:50%;transform:scale(0);background:currentColor;opacity:.22;pointer-events:none;animation:rip .6s ease-out}
+  @keyframes rip{to{transform:scale(2.4);opacity:0}}
+
+  /* Explorador de proposiciones */
+  .prop-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 20px}
+  .prop-tab{display:flex;align-items:center;gap:12px;border:1.5px solid var(--outline);background:var(--surface);
+    border-radius:14px;padding:12px 16px;cursor:pointer;font-family:var(--body);position:relative;overflow:hidden;transition:.14s;flex:1;min-width:150px}
+  .prop-tab:hover{background:var(--bg)}
+  .prop-tab.active{border-color:var(--blue);background:var(--blue-l)}
+  .prop-tab .v{font-family:var(--display);font-weight:700;font-size:1.5rem;width:40px;height:40px;border-radius:10px;
+    display:grid;place-items:center;background:var(--bg);color:var(--on-surface);flex:0 0 auto}
+  .prop-tab.active .v{background:var(--blue);color:#fff}
+  .prop-tab .t b{display:block;font-weight:500;font-size:.92rem}
+  .prop-tab .t span{font-size:.78rem;color:var(--on-muted)}
+  .prop-panel{display:grid;grid-template-columns:280px 1fr;gap:24px;align-items:center}
+  .prop-viz{background:var(--surface);border:1px solid var(--outline-soft);border-radius:20px;padding:12px;box-shadow:var(--shadow-1)}
+  .prop-viz svg{width:100%;height:auto;display:block}
+  .prop-info h4{font-family:var(--display);font-weight:600;font-size:1.25rem;margin-bottom:12px}
+  .eqrow{display:flex;flex-direction:column;gap:10px}
+  .eq{background:var(--bg);border-radius:12px;padding:12px 16px}
+  .eq .k2{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--on-muted);margin-bottom:4px}
+  .eq .val{font-family:var(--mono);font-size:1.05rem;color:var(--on-surface)}
+
+  /* Constructor */
+  .builder{background:var(--surface);border:1px solid var(--outline-soft);border-radius:20px;padding:24px;box-shadow:var(--shadow-1);margin-top:24px}
+  .field{margin-bottom:20px}
+  .field > label{display:block;font-size:.8rem;font-weight:600;letter-spacing:.03em;color:var(--on-muted);margin-bottom:8px;text-transform:uppercase}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1.5px solid var(--outline);background:var(--surface);border-radius:999px;padding:8px 16px;cursor:pointer;
+    font-family:var(--body);font-size:.88rem;position:relative;overflow:hidden;transition:.12s;color:var(--on-surface);display:flex;align-items:center;gap:8px}
+  .chip:hover{background:var(--bg)}
+  .chip.active{border-color:var(--blue);background:var(--blue);color:#fff}
+  .chip .vv{font-family:var(--display);font-weight:700}
+  .chip.active .vv{color:#fff}
+  .builder-out{margin-top:8px;background:var(--bg);border-radius:16px;padding:22px 24px}
+  .syllo-line{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:9px 0}
+  .syllo-line + .syllo-line{border-top:1px solid var(--outline-soft)}
+  .syllo-line.concl{border-top:2px solid var(--on-surface);margin-top:4px;padding-top:14px}
+  .syllo-line .role{font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--on-muted)}
+  .syllo-line .es{font-family:var(--display);font-weight:500;font-size:1.12rem;line-height:1.5}
+  .syllo-line .sym{font-family:var(--mono);color:var(--on-muted);font-size:.86rem;margin-top:3px}
+  .verdict{display:flex;align-items:center;gap:14px;margin-top:20px;padding:16px 18px;border-radius:14px}
+  .verdict.ok{background:#e6f4ea}.verdict.no{background:#fce8e6}
+  .verdict .badge{font-family:var(--display);font-weight:600;font-size:.82rem;padding:6px 14px;border-radius:999px;color:#fff;flex:0 0 auto}
+  .verdict.ok .badge{background:var(--green)}.verdict.no .badge{background:var(--red)}
+  .verdict .msg b{font-weight:600}
+  .verdict.ok .msg{color:#137333}.verdict.no .msg{color:#c5221f}
+  .verdict .msg small{display:block;font-weight:400;margin-top:2px;opacity:.85}
+
+  /* Símbolos */
+  .symtable{width:100%;border-collapse:collapse;background:var(--surface);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-1);border:1px solid var(--outline-soft)}
+  .symtable th{text-align:left;font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--on-muted);padding:14px 18px;border-bottom:1px solid var(--outline-soft);background:var(--bg)}
+  .symtable td{padding:14px 18px;border-bottom:1px solid var(--outline-soft);vertical-align:middle;font-size:.92rem}
+  .symtable tr:last-child td{border-bottom:none}
+  .symtable tr:hover td{background:#fbfcfe}
+  .symtable .sy{font-family:var(--mono);font-size:1.15rem;color:var(--blue);width:110px}
+  .symtable .ex{font-family:var(--mono);color:var(--on-muted);font-size:.86rem}
+  .noresult{padding:28px;text-align:center;color:var(--on-muted)}
+
+  /* Quiz */
+  .quiz-card{max-width:680px;margin:0 auto}
+  .qprogress{height:6px;background:var(--outline-soft);border-radius:999px;overflow:hidden;margin-bottom:22px}
+  .qprogress i{display:block;height:100%;background:var(--blue);border-radius:999px;transition:width .4s ease;width:0}
+  .qmeta{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:var(--on-muted);font-size:.86rem}
+  .qmeta .score b{color:var(--green)}
+  .qtext{font-family:var(--display);font-weight:600;font-size:1.24rem;line-height:1.4;margin-bottom:22px}
+  .opts{display:flex;flex-direction:column;gap:12px}
+  .opt{display:flex;align-items:center;gap:14px;border:1.5px solid var(--outline);background:var(--surface);border-radius:14px;
+    padding:16px 18px;cursor:pointer;font-family:var(--body);font-size:.98rem;text-align:left;position:relative;overflow:hidden;transition:.14s;color:var(--on-surface)}
+  .opt:hover:not(.locked){border-color:var(--blue);background:var(--blue-l)}
+  .opt .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--outline);flex:0 0 auto;display:grid;place-items:center;transition:.14s}
+  .opt .dot svg{width:14px;height:14px;color:#fff;opacity:0}
+  .opt.correct{border-color:var(--green);background:#e6f4ea}.opt.correct .dot{background:var(--green);border-color:var(--green)}.opt.correct .dot svg{opacity:1}
+  .opt.wrong{border-color:var(--red);background:#fce8e6}.opt.wrong .dot{background:var(--red);border-color:var(--red)}
+  .opt.locked{cursor:default}
+  .feedback{margin-top:18px;border-radius:12px;padding:14px 16px;font-size:.9rem;display:none}
+  .feedback.show{display:block;animation:fade .25s}
+  .feedback.ok{background:#e6f4ea;color:#137333}.feedback.no{background:#fce8e6;color:#c5221f}
+  .qfoot{display:flex;justify-content:flex-end;margin-top:24px}
+  .quiz-result{text-align:center;padding:10px}
+  .result-ring{width:150px;height:150px;margin:0 auto 20px}
+  .result-ring text{font-family:var(--display);font-weight:600;fill:var(--on-surface)}
+  .quiz-result h3{font-family:var(--display);font-weight:600;font-size:1.5rem;margin-bottom:6px}
+  .quiz-result p{color:var(--on-muted);max-width:44ch;margin:0 auto 24px}
+
+  @media(max-width:1024px){
+    .rail{transform:translateX(-100%);transition:transform .25s cubic-bezier(.2,0,0,1);box-shadow:var(--shadow-2)}
+    .rail.open{transform:translateX(0)}
+    .menu-btn{display:grid}
+    main{margin-left:0}
+    .hero-inner{max-width:100%}
+    .hero .deco{opacity:.14;right:-70px}
+    .prop-panel{grid-template-columns:1fr}
+    .prop-viz{max-width:300px}
+  }
+  @media(max-width:720px){
+    .grid.c2,.grid.c3,.grid.c4{grid-template-columns:1fr}
+    .search{max-width:none}.brand small{display:none}.symtable .ex{display:none}
+    .syllo-line{grid-template-columns:1fr}.syllo-line .role{margin-bottom:-4px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2Zm0-5h18v-2H3v2Zm0-7v2h18V6H3Z"/></svg>
+  </button>
+  <div class="brand">
+    <div class="logo-dots"><span></span><span></span><span></span><span></span></div>
+    <div><h1>Silogismos</h1><small>Lógica categórica · Guía para clase</small></div>
+  </div>
+  <div class="appbar-spacer"></div>
+  <label class="search">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.51 4.51 0 0 1 9.5 14Z"/></svg>
+    <input id="globalSearch" type="search" placeholder="Buscar símbolos, términos…" aria-label="Buscar" autocomplete="off">
+  </label>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<nav class="rail" id="rail" aria-label="Secciones">
+  <button class="navitem active" data-view="inicio"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Inicio</button>
+  <div class="grouplabel">Aprender</div>
+  <button class="navitem" data-view="fundamentos"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3Zm-6 8.61v3.5l6 3.27 6-3.27v-3.5l-6 3.27-6-3.27Z"/></svg>Fundamentos</button>
+  <button class="navitem" data-view="proposiciones"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4V6Zm0 5h16v2H4v-2Zm0 5h10v2H4v-2Z"/></svg>Proposiciones<span class="count">A E I O</span></button>
+  <button class="navitem" data-view="constructor"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 9 12 2 2 9l10 7 10-7Zm-10 9.5L4 13v-2l8 5.5L20 11v2l-8 5.5Z"/></svg>Constructor</button>
+  <button class="navitem" data-view="reglas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Reglas</button>
+  <div class="grouplabel">Referencia</div>
+  <button class="navitem" data-view="simbolos"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>Símbolos<span class="count" id="symCount">14</span></button>
+  <button class="navitem" data-view="quiz"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 18h2v-2h-2v2Zm1-16A10 10 0 1 0 22 12 10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4Z"/></svg>Evaluación<span class="count">10</span></button>
+  <div class="rail-foot"><b>Tip para clase</b><br>Colorea siempre el término medio (M): si desaparece bien de la conclusión, el razonamiento respira.</div>
+</nav>
+
+<main id="main">
+
+  <!-- INICIO -->
+  <section class="view active" id="inicio">
+    <div class="hero">
+      <svg class="deco" viewBox="0 0 300 260" aria-hidden="true">
+        <circle cx="150" cy="90" r="70" fill="#4285F4" opacity=".22"/>
+        <circle cx="150" cy="90" r="42" fill="#34A853" opacity=".30"/>
+        <circle cx="150" cy="90" r="70" fill="none" stroke="#4285F4" stroke-width="2"/>
+        <circle cx="150" cy="90" r="42" fill="none" stroke="#34A853" stroke-width="2"/>
+        <text x="150" y="215" text-anchor="middle" font-family="Roboto Mono" font-size="17" fill="#5f6368">A ⊆ B</text>
+        <text x="150" y="240" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="16" fill="#1765cc">Todo A es B</text>
+      </svg>
+      <div class="hero-inner">
+        <div class="eyebrow">Plataforma de enseñanza</div>
+        <h2>Del <em>"Todo A es B"</em> al razonamiento válido.</h2>
+        <p>Aprende los silogismos categóricos con el idioma y con símbolos a la vez. Construye tus propios razonamientos y descubre al instante si son válidos.</p>
+        <div class="btnrow">
+          <button class="btn filled" data-go="fundamentos"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Empezar a aprender</button>
+          <button class="btn tonal" data-go="constructor">Probar el constructor</button>
+        </div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n">3</div><div class="l">términos: S, M y P</div></div>
+      <div class="stat"><div class="n">4</div><div class="l">proposiciones: A E I O</div></div>
+      <div class="stat"><div class="n">4</div><div class="l">figuras posibles</div></div>
+      <div class="stat"><div class="n">24</div><div class="l">modos válidos</div></div>
+    </div>
+
+    <h3 class="sec">Recorrido del curso</h3>
+    <p class="sub">De la estructura básica al análisis de validez, paso a paso.</p>
+    <div class="grid c4">
+      <div class="card concept" role="button" tabindex="0" data-go="fundamentos"><div class="ico tint-blue"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.91V17h2V9z"/></svg></div><h4>Fundamentos</h4><p>Qué es un silogismo, sus tres términos y su estructura.</p></div>
+      <div class="card concept" role="button" tabindex="0" data-go="proposiciones"><div class="ico tint-red"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg></div><h4>Proposiciones</h4><p>Las cuatro formas A, E, I, O y su significado en conjuntos.</p></div>
+      <div class="card concept" role="button" tabindex="0" data-go="constructor"><div class="ico tint-yellow"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 9 12 2 2 9l10 7 10-7Z"/></svg></div><h4>Constructor</h4><p>Arma un silogismo y comprueba si es válido en tiempo real.</p></div>
+      <div class="card concept" role="button" tabindex="0" data-go="reglas"><div class="ico tint-green"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></div><h4>Reglas</h4><p>Las reglas que separan un razonamiento válido de una falacia.</p></div>
+    </div>
+  </section>
+
+  <!-- FUNDAMENTOS -->
+  <section class="view" id="fundamentos">
+    <div class="eyebrow">Módulo 1</div>
+    <h2 class="title">Fundamentos</h2>
+    <p class="lead">Un silogismo es un razonamiento con dos premisas y una conclusión. Aristóteles lo formalizó hace 2 300 años y sigue siendo la base para pensar con orden.</p>
+
+    <h3 class="sec">La estructura</h3>
+    <p class="para">Todo silogismo categórico tiene <b>tres proposiciones</b> y exactamente <b>tres términos</b>:</p>
+    <div class="example">
+      <div class="lbl">Ejemplo clásico</div>
+      <div class="math" style="line-height:2.1">
+        Premisa mayor:&nbsp; Todo <span class="term term-m">M</span> es <span class="term term-p">P</span> &nbsp;→&nbsp; Todo hombre es mortal<br>
+        Premisa menor:&nbsp; Todo <span class="term term-s">S</span> es <span class="term term-m">M</span> &nbsp;→&nbsp; Sócrates es hombre<br>
+        <b>Conclusión:</b>&nbsp;&nbsp;&nbsp; Todo <span class="term term-s">S</span> es <span class="term term-p">P</span> &nbsp;→&nbsp; Sócrates es mortal
+      </div>
+    </div>
+
+    <h3 class="sec">Los tres términos</h3>
+    <div class="grid c3">
+      <div class="card concept"><div class="ico" style="background:var(--t-p)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 2 7l10 5 10-5z"/></svg></div><h4><span class="term term-p">P</span> · Término mayor</h4><p>Es el <b>predicado</b> de la conclusión. Aparece en la premisa mayor.</p></div>
+      <div class="card concept"><div class="ico" style="background:var(--t-s)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 2 7l10 5 10-5z"/></svg></div><h4><span class="term term-s">S</span> · Término menor</h4><p>Es el <b>sujeto</b> de la conclusión. Aparece en la premisa menor.</p></div>
+      <div class="card concept"><div class="ico" style="background:var(--t-m)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 2 7l10 5 10-5z"/></svg></div><h4><span class="term term-m">M</span> · Término medio</h4><p>Está en <b>ambas premisas</b> pero <b>nunca</b> en la conclusión. Es el puente.</p></div>
+    </div>
+    <div class="example tip">
+      <div class="lbl">La clave de todo</div>
+      <div class="math">El término medio <span class="term term-m">M</span> conecta a <span class="term term-s">S</span> con <span class="term term-p">P</span> y luego debe desaparecer.<br>Si M hace bien su trabajo, la conclusión se sostiene.</div>
+    </div>
+
+    <h3 class="sec">Las cuatro figuras</h3>
+    <p class="para">La <b>figura</b> depende de dónde se coloca el término medio <span class="term term-m">M</span> en las premisas. Solo hay cuatro posibilidades:</p>
+    <div class="example">
+      <div class="math" style="line-height:2.3">
+        <b>Figura 1:</b>&nbsp; <span class="term term-m">M</span>–<span class="term term-p">P</span> ,&nbsp; <span class="term term-s">S</span>–<span class="term term-m">M</span><br>
+        <b>Figura 2:</b>&nbsp; <span class="term term-p">P</span>–<span class="term term-m">M</span> ,&nbsp; <span class="term term-s">S</span>–<span class="term term-m">M</span><br>
+        <b>Figura 3:</b>&nbsp; <span class="term term-m">M</span>–<span class="term term-p">P</span> ,&nbsp; <span class="term term-m">M</span>–<span class="term term-s">S</span><br>
+        <b>Figura 4:</b>&nbsp; <span class="term term-p">P</span>–<span class="term term-m">M</span> ,&nbsp; <span class="term term-m">M</span>–<span class="term term-s">S</span>
+      </div>
+    </div>
+    <p class="para">En el <b>Constructor</b> podrás elegir la figura y ver cómo cambia el silogismo.</p>
+  </section>
+
+  <!-- PROPOSICIONES -->
+  <section class="view" id="proposiciones">
+    <div class="eyebrow">Módulo 2</div>
+    <h2 class="title">Las cuatro proposiciones</h2>
+    <p class="lead">Toda premisa categórica es una de cuatro. Se nombran con las vocales A, E, I, O y cada una se traduce a conjuntos y a lógica de predicados.</p>
+
+    <div class="prop-tabs" id="propTabs">
+      <button class="prop-tab active" data-prop="A"><span class="v">A</span><span class="t"><b>Universal afirmativa</b><span>Todo A es B</span></span></button>
+      <button class="prop-tab" data-prop="E"><span class="v">E</span><span class="t"><b>Universal negativa</b><span>Ningún A es B</span></span></button>
+      <button class="prop-tab" data-prop="I"><span class="v">I</span><span class="t"><b>Particular afirmativa</b><span>Algún A es B</span></span></button>
+      <button class="prop-tab" data-prop="O"><span class="v">O</span><span class="t"><b>Particular negativa</b><span>Algún A no es B</span></span></button>
+    </div>
+
+    <div class="prop-panel">
+      <div class="prop-viz"><div id="propViz"></div></div>
+      <div class="prop-info">
+        <h4 id="propTitle"></h4>
+        <div class="eqrow">
+          <div class="eq"><div class="k2">En español</div><div class="val" id="propEs"></div></div>
+          <div class="eq"><div class="k2">En conjuntos</div><div class="val" id="propSet"></div></div>
+          <div class="eq"><div class="k2">En lógica de predicados</div><div class="val" id="propPred"></div></div>
+          <div class="eq"><div class="k2">Ejemplo</div><div class="val" id="propEx"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sec">Memotecnia de las vocales</h3>
+    <p class="para">Vienen del latín: <b>Aff<u>i</u>rmo</b> ("afirmo") aporta la <code>A</code> y la <code>I</code> de las afirmativas; <b>n<u>e</u>g<u>o</u></b> ("niego") aporta la <code>E</code> y la <code>O</code> de las negativas.</p>
+    <div class="example warn">
+      <div class="lbl">Distribución de términos (clave para las reglas)</div>
+      <div class="math" style="line-height:2">
+        A → distribuye el <b>sujeto</b><br>
+        E → distribuye <b>ambos</b> términos<br>
+        I → <b>no</b> distribuye ninguno<br>
+        O → distribuye el <b>predicado</b>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONSTRUCTOR -->
+  <section class="view" id="constructor">
+    <div class="eyebrow">Herramienta</div>
+    <h2 class="title">Constructor de silogismos</h2>
+    <p class="lead">Elige el tipo de cada proposición y la figura. La app arma el silogismo en español y en símbolos, y comprueba si es válido.</p>
+
+    <div class="builder">
+      <div class="field"><label>Premisa mayor</label><div class="chips" data-group="maj"></div></div>
+      <div class="field"><label>Premisa menor</label><div class="chips" data-group="min"></div></div>
+      <div class="field"><label>Conclusión</label><div class="chips" data-group="con"></div></div>
+      <div class="field" style="margin-bottom:8px"><label>Figura</label><div class="chips" data-group="fig"></div></div>
+
+      <div class="btnrow" style="margin:6px 0 18px">
+        <button class="btn tonal" id="loadBarbara"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Z"/></svg>Cargar ejemplo: Bárbara</button>
+      </div>
+
+      <div class="builder-out">
+        <div class="syllo-line"><span class="role">Premisa mayor</span><div><div class="es" id="lineMajEs"></div><div class="sym" id="lineMajSym"></div></div></div>
+        <div class="syllo-line"><span class="role">Premisa menor</span><div><div class="es" id="lineMinEs"></div><div class="sym" id="lineMinSym"></div></div></div>
+        <div class="syllo-line concl"><span class="role">∴ Conclusión</span><div><div class="es" id="lineConEs"></div><div class="sym" id="lineConSym"></div></div></div>
+        <div class="verdict" id="verdict">
+          <span class="badge" id="vBadge"></span>
+          <div class="msg" id="vMsg"></div>
+        </div>
+      </div>
+    </div>
+    <p class="para" style="margin-top:20px"><span class="term term-s">S</span> = sujeto (término menor) · <span class="term term-m">M</span> = término medio · <span class="term term-p">P</span> = predicado (término mayor). El nombre latino (Bárbara, Celarent…) es la memotecnia clásica: sus vocales son el modo del silogismo.</p>
+  </section>
+
+  <!-- REGLAS -->
+  <section class="view" id="reglas">
+    <div class="eyebrow">Módulo 3</div>
+    <h2 class="title">Reglas de validez</h2>
+    <p class="lead">Un silogismo es válido si su forma garantiza la conclusión, sin importar el contenido. Estas seis reglas detectan las falacias más comunes.</p>
+
+    <div class="grid c2" style="margin-top:24px">
+      <div class="card"><h4 style="font-family:var(--display)">1 · Tres términos</h4><p class="para" style="margin:8px 0 0">Ni más ni menos. Usar una palabra con dos sentidos crea la <b>falacia de cuatro términos</b>.</p></div>
+      <div class="card"><h4 style="font-family:var(--display)">2 · El medio, distribuido</h4><p class="para" style="margin:8px 0 0">El término medio <span class="term term-m">M</span> debe estar distribuido <b>al menos una vez</b>. Si no, no conecta nada.</p></div>
+      <div class="card"><h4 style="font-family:var(--display)">3 · No sobre-distribuir</h4><p class="para" style="margin:8px 0 0">Un término distribuido en la conclusión debe estarlo también en su premisa.</p></div>
+      <div class="card"><h4 style="font-family:var(--display)">4 · No dos negativas</h4><p class="para" style="margin:8px 0 0">De dos premisas negativas <b>no se sigue</b> ninguna conclusión.</p></div>
+      <div class="card"><h4 style="font-family:var(--display)">5 · Signo compartido</h4><p class="para" style="margin:8px 0 0">Si una premisa es negativa, la conclusión debe ser negativa. Y con premisas afirmativas, conclusión afirmativa.</p></div>
+      <div class="card"><h4 style="font-family:var(--display)">6 · Cantidad</h4><p class="para" style="margin:8px 0 0">De dos universales no se saca una particular… salvo asumiendo <b>importación existencial</b> (que la clase no esté vacía).</p></div>
+    </div>
+
+    <div class="example tip" style="margin-top:24px">
+      <div class="lbl">Ejemplo de falacia (medio no distribuido)</div>
+      <div class="math" style="line-height:2">
+        Todo <span class="term term-p">gato</span> es <span class="term term-m">animal</span><br>
+        Todo <span class="term term-s">perro</span> es <span class="term term-m">animal</span><br>
+        ∴ Todo <span class="term term-s">perro</span> es <span class="term term-p">gato</span> &nbsp; ✗ (falso: <span class="term term-m">M</span> nunca se distribuyó)
+      </div>
+    </div>
+  </section>
+
+  <!-- SÍMBOLOS -->
+  <section class="view" id="simbolos">
+    <div class="eyebrow">Referencia rápida</div>
+    <h2 class="title">Símbolos</h2>
+    <p class="lead">El puente entre el español y la notación. Usa el buscador de arriba para filtrar.</p>
+    <div style="margin-top:24px;overflow-x:auto">
+      <table class="symtable" id="symTable">
+        <thead><tr><th>Símbolo</th><th>Se lee</th><th>Significado</th><th class="ex">Ejemplo</th></tr></thead>
+        <tbody id="symBody"></tbody>
+      </table>
+      <div class="noresult" id="symEmpty" style="display:none">No hay símbolos que coincidan con la búsqueda.</div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="view" id="quiz">
+    <div class="eyebrow">Evaluación</div>
+    <h2 class="title">Pon a prueba tu lógica</h2>
+    <p class="lead">10 preguntas con corrección inmediata y explicación. Mezcla español y símbolos, igual que en clase.</p>
+    <div class="card quiz-card" id="quizCard" style="margin-top:28px">
+      <div id="quizPlay">
+        <div class="qprogress"><i id="qbar"></i></div>
+        <div class="qmeta"><span id="qnum">Pregunta 1 de 10</span><span class="score">Aciertos: <b id="qscore">0</b></span></div>
+        <div class="qtext" id="qtext"></div>
+        <div class="opts" id="qopts"></div>
+        <div class="feedback" id="qfeedback"></div>
+        <div class="qfoot"><button class="btn filled" id="qnext" style="display:none">Siguiente
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg></button></div>
+      </div>
+      <div id="quizDone" style="display:none">
+        <div class="quiz-result">
+          <svg class="result-ring" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="#e8eaed" stroke-width="12"/>
+            <circle id="ringFill" cx="60" cy="60" r="52" fill="none" stroke="#34a853" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 1s ease"/>
+            <text id="ringText" x="60" y="68" text-anchor="middle" font-size="30">0</text>
+          </svg>
+          <h3 id="resTitle">¡Listo!</h3><p id="resMsg"></p>
+          <button class="btn tonal" id="qrestart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z"/></svg>Intentar de nuevo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s,c){return (c||document).querySelector(s);};
+  var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));};
+
+  function ripple(e){
+    var t=e.currentTarget,r=t.getBoundingClientRect(),d=Math.max(r.width,r.height);
+    var s=document.createElement('span');s.className='rip';s.style.width=s.style.height=d+'px';
+    s.style.left=(e.clientX-r.left-d/2)+'px';s.style.top=(e.clientY-r.top-d/2)+'px';
+    t.appendChild(s);setTimeout(function(){s.remove();},600);
+  }
+  function bindRipple(el){el.addEventListener('click',ripple);}
+
+  /* Navegación */
+  var rail=$('#rail'),scrim=$('#scrim');
+  function closeRail(){rail.classList.remove('open');scrim.classList.remove('show');}
+  $('#menuBtn').addEventListener('click',function(){rail.classList.add('open');scrim.classList.add('show');});
+  scrim.addEventListener('click',closeRail);
+  function show(id){
+    $$('.view').forEach(function(v){v.classList.toggle('active',v.id===id);});
+    $$('.navitem').forEach(function(n){n.classList.toggle('active',n.dataset.view===id);});
+    closeRail();window.scrollTo(0,0);
+  }
+  $$('.navitem').forEach(function(n){bindRipple(n);n.addEventListener('click',function(){show(n.dataset.view);});});
+  document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g){show(g.dataset.go);}});
+  $$('[data-go]').forEach(function(el){
+    bindRipple(el);
+    if(el.getAttribute('tabindex')!==null){el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();show(el.dataset.go);}});}
+  });
+  $$('.btn').forEach(bindRipple);
+
+  /* ---------- Explorador de proposiciones ---------- */
+  var viz={
+    A:'<svg viewBox="0 0 260 200"><circle cx="130" cy="100" r="80" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2.5"/><circle cx="115" cy="110" r="42" fill="#e6f4ea" stroke="#34a853" stroke-width="2.5"/><text x="200" y="60" font-family="Poppins" font-weight="600" font-size="20" fill="#1765cc">B</text><text x="110" y="116" font-family="Poppins" font-weight="600" font-size="20" fill="#188038">A</text></svg>',
+    E:'<svg viewBox="0 0 260 200"><circle cx="80" cy="100" r="60" fill="#e6f4ea" stroke="#34a853" stroke-width="2.5"/><circle cx="185" cy="100" r="60" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2.5"/><text x="80" y="107" font-family="Poppins" font-weight="600" font-size="22" fill="#188038" text-anchor="middle">A</text><text x="185" y="107" font-family="Poppins" font-weight="600" font-size="22" fill="#1765cc" text-anchor="middle">B</text></svg>',
+    I:'<svg viewBox="0 0 260 200"><circle cx="95" cy="100" r="62" fill="#e6f4ea" stroke="#34a853" stroke-width="2.5"/><circle cx="170" cy="100" r="62" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2.5" fill-opacity=".6"/><text x="132" y="108" font-family="Roboto Mono" font-weight="600" font-size="30" fill="#ea4335" text-anchor="middle">×</text><text x="70" y="107" font-family="Poppins" font-weight="600" font-size="20" fill="#188038" text-anchor="middle">A</text><text x="195" y="107" font-family="Poppins" font-weight="600" font-size="20" fill="#1765cc" text-anchor="middle">B</text></svg>',
+    O:'<svg viewBox="0 0 260 200"><circle cx="95" cy="100" r="62" fill="#e6f4ea" stroke="#34a853" stroke-width="2.5"/><circle cx="170" cy="100" r="62" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2.5" fill-opacity=".6"/><text x="63" y="108" font-family="Roboto Mono" font-weight="600" font-size="30" fill="#ea4335" text-anchor="middle">×</text><text x="103" y="150" font-family="Poppins" font-weight="600" font-size="18" fill="#188038" text-anchor="middle">A</text><text x="195" y="107" font-family="Poppins" font-weight="600" font-size="20" fill="#1765cc" text-anchor="middle">B</text></svg>'
+  };
+  var propData={
+    A:{title:'A · Universal afirmativa',es:'Todo A es B',set:'A ⊆ B',pred:'∀x (Ax → Bx)',ex:'Todo perro es mamífero'},
+    E:{title:'E · Universal negativa',es:'Ningún A es B',set:'A ∩ B = ∅',pred:'∀x (Ax → ¬Bx)',ex:'Ningún pez es mamífero'},
+    I:{title:'I · Particular afirmativa',es:'Algún A es B',set:'A ∩ B ≠ ∅',pred:'∃x (Ax ∧ Bx)',ex:'Algún animal es acuático'},
+    O:{title:'O · Particular negativa',es:'Algún A no es B',set:'A ⊄ B   (A − B ≠ ∅)',pred:'∃x (Ax ∧ ¬Bx)',ex:'Algún animal no vuela'}
+  };
+  function showProp(k){
+    var d=propData[k];
+    $('#propViz').innerHTML=viz[k];
+    $('#propTitle').textContent=d.title;
+    $('#propEs').textContent=d.es;$('#propSet').textContent=d.set;
+    $('#propPred').textContent=d.pred;$('#propEx').textContent=d.ex;
+    $$('#propTabs .prop-tab').forEach(function(t){t.classList.toggle('active',t.dataset.prop===k);});
+  }
+  $$('#propTabs .prop-tab').forEach(function(t){bindRipple(t);t.addEventListener('click',function(){showProp(t.dataset.prop);});});
+  showProp('A');
+
+  /* ---------- Constructor ---------- */
+  var TYPES={A:'Universal afirmativa',E:'Universal negativa',I:'Particular afirmativa',O:'Particular negativa'};
+  var sel={maj:'A',min:'A',con:'A',fig:'1'};
+  function tspan(cls,txt){return '<span class="term term-'+cls+'">'+txt+'</span>';}
+  // devuelve {es, sym} para tipo + (sujeto,predicado) con clases de color
+  function proposition(type,subj,pred){
+    var S=tspan(subj.c,subj.l),P=tspan(pred.c,pred.l);
+    var Ss=subj.l,Ps=pred.l;
+    switch(type){
+      case'A':return{es:'Todo '+S+' es '+P,sym:Ss+' ⊆ '+Ps};
+      case'E':return{es:'Ningún '+S+' es '+P,sym:Ss+' ∩ '+Ps+' = ∅'};
+      case'I':return{es:'Algún '+S+' es '+P,sym:Ss+' ∩ '+Ps+' ≠ ∅'};
+      case'O':return{es:'Algún '+S+' no es '+P,sym:Ss+' ⊄ '+Ps};
+    }
+  }
+  var M={l:'M',c:'m'},Sm={l:'S',c:'s'},Pm={l:'P',c:'p'};
+  // arreglo (sujeto,predicado) de mayor y menor según figura
+  function arrange(fig){
+    switch(fig){
+      case'1':return{maj:[M,Pm],min:[Sm,M]};
+      case'2':return{maj:[Pm,M],min:[Sm,M]};
+      case'3':return{maj:[M,Pm],min:[M,Sm]};
+      case'4':return{maj:[Pm,M],min:[M,Sm]};
+    }
+  }
+  var validForms={
+    "1-AAA":"Bárbara","1-EAE":"Celarent","1-AII":"Darii","1-EIO":"Ferio","1-AAI":"Barbari*","1-EAO":"Celaront*",
+    "2-EAE":"Cesare","2-AEE":"Camestres","2-EIO":"Festino","2-AOO":"Baroco","2-EAO":"Cesaro*","2-AEO":"Camestros*",
+    "3-AAI":"Darapti*","3-IAI":"Disamis","3-AII":"Datisi","3-EAO":"Felapton*","3-OAO":"Bocardo","3-EIO":"Ferison",
+    "4-AAI":"Bramantip*","4-AEE":"Camenes","4-IAI":"Dimaris","4-EAO":"Fesapo*","4-EIO":"Fresison","4-AEO":"Camenos*"
+  };
+  function isNeg(t){return t==='E'||t==='O';}
+  function isPart(t){return t==='I'||t==='O';}
+  function diagnose(maj,min,con){
+    var neg=(isNeg(maj)?1:0)+(isNeg(min)?1:0);
+    if(neg===2)return"Regla 4: de dos premisas negativas no se sigue ninguna conclusión.";
+    if(isPart(maj)&&isPart(min))return"Dos premisas particulares no permiten una conclusión válida.";
+    if((isNeg(maj)||isNeg(min))&&!isNeg(con))return"Regla 5: con una premisa negativa, la conclusión debe ser negativa.";
+    if(!(isNeg(maj)||isNeg(min))&&isNeg(con))return"Regla 5: con premisas afirmativas, la conclusión no puede ser negativa.";
+    if(!isPart(maj)&&!isPart(min)&&isPart(con))return"Regla 6: de dos premisas universales no se obtiene una conclusión particular sin importación existencial.";
+    return"Reglas 2–3: el término medio no queda bien distribuido, o un término aparece distribuido en la conclusión sin estarlo en su premisa.";
+  }
+  function render(){
+    var a=arrange(sel.fig);
+    var maj=proposition(sel.maj,a.maj[0],a.maj[1]);
+    var min=proposition(sel.min,a.min[0],a.min[1]);
+    var con=proposition(sel.con,Sm,Pm);
+    $('#lineMajEs').innerHTML=maj.es;$('#lineMajSym').innerHTML=maj.sym;
+    $('#lineMinEs').innerHTML=min.es;$('#lineMinSym').innerHTML=min.sym;
+    $('#lineConEs').innerHTML='∴ '+con.es;$('#lineConSym').innerHTML=con.sym;
+    var mood=sel.maj+sel.min+sel.con;
+    var key=sel.fig+'-'+mood;
+    var v=$('#verdict'),badge=$('#vBadge'),msg=$('#vMsg');
+    if(validForms[key]){
+      var name=validForms[key],imp=/\*$/.test(name);
+      name=name.replace('*','');
+      v.className='verdict ok';badge.textContent='Válido';
+      msg.innerHTML='<b>'+name+'</b> — modo '+mood+', figura '+sel.fig+'.'+(imp?'<small>Requiere importación existencial: se asume que la clase del sujeto no está vacía.</small>':'<small>Válido incondicionalmente.</small>');
+    }else{
+      v.className='verdict no';badge.textContent='No válido';
+      msg.innerHTML='<b>Modo '+mood+', figura '+sel.fig+'.</b><small>'+diagnose(sel.maj,sel.min,sel.con)+'</small>';
+    }
+  }
+  // construir chips
+  function buildChips(){
+    $$('.chips').forEach(function(box){
+      var g=box.dataset.group;
+      if(g==='fig'){
+        ['1','2','3','4'].forEach(function(f){
+          var b=document.createElement('button');b.className='chip'+(sel.fig===f?' active':'');
+          b.innerHTML='<span class="vv">'+f+'</span> Figura';
+          b.addEventListener('click',function(e){ripple(e);sel.fig=f;refreshGroup(box,f);render();});
+          box.appendChild(b);
+        });
+      }else{
+        ['A','E','I','O'].forEach(function(t){
+          var b=document.createElement('button');b.className='chip'+(sel[g]===t?' active':'');
+          b.innerHTML='<span class="vv">'+t+'</span> '+TYPES[t];
+          b.addEventListener('click',function(e){ripple(e);sel[g]=t;refreshGroup(box,t);render();});
+          box.appendChild(b);
+        });
+      }
+    });
+  }
+  function refreshGroup(box,val){
+    $$('.chip',box).forEach(function(c){c.classList.toggle('active',c.querySelector('.vv').textContent===val);});
+  }
+  buildChips();render();
+  $('#loadBarbara').addEventListener('click',function(){
+    sel={maj:'A',min:'A',con:'A',fig:'1'};
+    $$('.chips').forEach(function(box){
+      var g=box.dataset.group;refreshGroup(box,sel[g]);
+    });
+    render();
+  });
+
+  /* ---------- Símbolos ---------- */
+  var symbols=[
+    ['A','"Todo A es B"','Proposición universal afirmativa.','Todo perro es mamífero'],
+    ['E','"Ningún A es B"','Proposición universal negativa.','Ningún pez es ave'],
+    ['I','"Algún A es B"','Proposición particular afirmativa.','Algún animal nada'],
+    ['O','"Algún A no es B"','Proposición particular negativa.','Algún ave no vuela'],
+    ['∴','"por lo tanto"','Introduce la conclusión.','P1, P2 ∴ C'],
+    ['⊆','"está contenido en"','Todo elemento del primero está en el segundo (= Todo A es B).','A ⊆ B'],
+    ['∩','"intersección"','Elementos comunes; usada en "Ningún / Algún".','A ∩ B = ∅'],
+    ['∅','"conjunto vacío"','No hay elementos comunes (= Ningún A es B).','A ∩ B = ∅'],
+    ['≠','"distinto de"','Marca que la intersección no es vacía (= Algún A es B).','A ∩ B ≠ ∅'],
+    ['⊄','"no está contenido en"','Hay algún A fuera de B (= Algún A no es B).','A ⊄ B'],
+    ['∀','"para todo"','Cuantificador universal (A y E).','∀x (Ax → Bx)'],
+    ['∃','"existe algún"','Cuantificador existencial (I y O).','∃x (Ax ∧ Bx)'],
+    ['→','"implica / entonces"','Condicional entre predicados.','Ax → Bx'],
+    ['¬','"no"','Negación de un predicado.','∃x (Ax ∧ ¬Bx)']
+  ];
+  var symBody=$('#symBody');
+  function renderSyms(f){
+    f=(f||'').toLowerCase().trim();symBody.innerHTML='';
+    var rows=symbols.filter(function(s){return !f||s.join(' ').toLowerCase().indexOf(f)>-1;});
+    rows.forEach(function(s){
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td class="sy">'+s[0]+'</td><td><b style="font-weight:500">'+s[1]+'</b></td><td style="color:var(--on-muted)">'+s[2]+'</td><td class="ex">'+s[3]+'</td>';
+      symBody.appendChild(tr);
+    });
+    $('#symEmpty').style.display=rows.length?'none':'block';
+    $('#symTable').style.display=rows.length?'':'none';
+  }
+  renderSyms();$('#symCount').textContent=symbols.length;
+  $('#globalSearch').addEventListener('input',function(){
+    if(this.value.trim()!==''){if(!$('#simbolos').classList.contains('active'))show('simbolos');}
+    renderSyms(this.value);
+  });
+
+  /* ---------- Quiz ---------- */
+  var questions=[
+    {q:'¿Cuántos términos distintos tiene todo silogismo categórico?',o:['2','3','4','Depende de la figura'],c:1,e:'Exactamente tres: mayor (P), menor (S) y medio (M).'},
+    {q:'La proposición "Todo A es B" es de tipo…',o:['A · universal afirmativa','E · universal negativa','I · particular afirmativa','O · particular negativa'],c:0,e:'Universal (habla de todos) y afirmativa: es la vocal A.'},
+    {q:'"Ningún A es B" se escribe en conjuntos como…',o:['A ⊆ B','A ∩ B ≠ ∅','A ∩ B = ∅','A ⊄ B'],c:2,e:'No comparten ningún elemento: la intersección es vacía.'},
+    {q:'"Algún A es B" corresponde a la vocal…',o:['A','E','I','O'],c:2,e:'Particular afirmativa = I, de affIrmo.'},
+    {q:'El silogismo Bárbara (modo AAA, figura 1) es…',o:['Válido','No válido','Solo válido con ejemplos','Una falacia'],c:0,e:'Bárbara es el modo válido más famoso: Todo M es P, Todo S es M, ∴ Todo S es P.'},
+    {q:'¿Cuál es el término medio de un silogismo?',o:['El predicado de la conclusión','El sujeto de la conclusión','El que está en ambas premisas pero no en la conclusión','El primero que se menciona'],c:2,e:'M aparece en las dos premisas y desaparece en la conclusión: es el puente.'},
+    {q:'¿Puede un silogismo válido tener dos premisas negativas?',o:['Sí, siempre','No, nunca','Solo en la figura 2','Solo si la conclusión es negativa'],c:1,e:'Regla 4: de dos negativas no se sigue conclusión.'},
+    {q:'"Algún A no es B" en lógica de predicados es…',o:['∀x (Ax → Bx)','∃x (Ax ∧ ¬Bx)','∀x (Ax → ¬Bx)','∃x (Ax ∧ Bx)'],c:1,e:'Existe algún x que es A y no es B.'},
+    {q:'La regla del término medio exige que M esté…',o:['Al principio','Distribuido al menos una vez','En la conclusión','Negado'],c:1,e:'Si M nunca se distribuye, no conecta a S con P (falacia del medio no distribuido).'},
+    {q:'Si una premisa es negativa, la conclusión debe ser…',o:['Afirmativa','Universal','Negativa','Particular'],c:2,e:'Regla 5: el "signo" negativo se hereda a la conclusión.'}
+  ];
+  var qi=0,score=0,locked=false;
+  var qtext=$('#qtext'),qopts=$('#qopts'),qfb=$('#qfeedback'),qnext=$('#qnext');
+  function loadQ(){
+    locked=false;var item=questions[qi];
+    $('#qnum').textContent='Pregunta '+(qi+1)+' de '+questions.length;
+    $('#qbar').style.width=(qi/questions.length*100)+'%';
+    qtext.textContent=item.q;qfb.className='feedback';qfb.textContent='';qnext.style.display='none';qopts.innerHTML='';
+    item.o.forEach(function(txt,idx){
+      var b=document.createElement('button');b.className='opt';b.type='button';
+      b.innerHTML='<span class="dot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span><span>'+txt+'</span>';
+      b.addEventListener('click',function(e){ripple(e);answer(idx,b);});
+      qopts.appendChild(b);
+    });
+  }
+  function answer(idx,btn){
+    if(locked)return;locked=true;var item=questions[qi];var all=$$('.opt',qopts);
+    all.forEach(function(o){o.classList.add('locked');});
+    if(idx===item.c){btn.classList.add('correct');score++;$('#qscore').textContent=score;qfb.className='feedback ok show';qfb.innerHTML='<b>¡Correcto!</b> '+item.e;}
+    else{btn.classList.add('wrong');all[item.c].classList.add('correct');qfb.className='feedback no show';qfb.innerHTML='<b>No exactamente.</b> '+item.e;}
+    qnext.style.display='inline-flex';qnext.textContent=(qi===questions.length-1)?'Ver resultado':'Siguiente';
+  }
+  qnext.addEventListener('click',function(){if(qi<questions.length-1){qi++;loadQ();}else{finish();}});
+  function finish(){
+    $('#qbar').style.width='100%';$('#quizPlay').style.display='none';$('#quizDone').style.display='block';
+    var pct=Math.round(score/questions.length*100),circ=326.7;
+    $('#ringFill').setAttribute('stroke',pct>=80?'#34a853':pct>=50?'#f9ab00':'#ea4335');
+    setTimeout(function(){$('#ringFill').style.strokeDashoffset=circ*(1-score/questions.length);},80);
+    $('#ringText').textContent=score+'/'+questions.length;
+    var t,m;
+    if(pct>=80){t='¡Lógica impecable!';m='Dominas la estructura y las reglas. Listo para analizar cualquier silogismo.';}
+    else if(pct>=50){t='Buen razonamiento';m='Base sólida. Repasa Reglas y Proposiciones y vuelve a intentarlo.';}
+    else{t='A repasar';m='Vuelve a Fundamentos y prueba el Constructor para ver las formas válidas en acción.';}
+    $('#resTitle').textContent=t;$('#resMsg').textContent=m;
+  }
+  $('#qrestart').addEventListener('click',function(e){
+    ripple(e);qi=0;score=0;$('#qscore').textContent='0';
+    $('#quizDone').style.display='none';$('#quizPlay').style.display='block';loadQ();
+  });
+  loadQ();
+})();
+</script>
+</body>
+</html>
